@@ -28,15 +28,17 @@ jobs:
       - name: Flutter pub get
         working-directory: ${{ env.APP_DIR }}
         run: flutter pub get
-      - name: Build APK (arm64 + armv7)
+      - name: Build APK
         working-directory: ${{ env.APP_DIR }}
         run: flutter build apk --release
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+      - name: Rename APK
+        run: cp ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/app-release.apk MemoPet-V3-Android-arm64.apk
+      - name: Attach to Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: memo-android
-          path: ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
+          tag_name: v3.0.0
+          files: MemoPet-V3-Android-arm64.apk
+          append_body: true
 
   macos:
     name: macOS app
@@ -60,12 +62,12 @@ jobs:
           APP=$(find . -maxdepth 1 -name '*.app' -type d | head -1)
           echo "Found app: $APP"
           zip -rq MemoPet-V3-macOS.zip "$APP"
-      - name: Upload macOS artifact
-        uses: actions/upload-artifact@v4
+      - name: Attach to Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: memo-macos
-          path: ${{ env.APP_DIR }}/build/macos/Build/Products/Release/MemoPet-V3-macOS.zip
-          if-no-files-found: error
+          tag_name: v3.0.0
+          files: ${{ env.APP_DIR }}/build/macos/Build/Products/Release/MemoPet-V3-macOS.zip
+          append_body: true
 
   ios:
     name: iOS ipa (unsigned)
@@ -83,29 +85,9 @@ jobs:
       - name: Build iOS (no codesign)
         working-directory: ${{ env.APP_DIR }}
         run: flutter build ipa --release --no-codesign
-      - name: Upload iOS artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: memo-ios
-          path: ${{ env.APP_DIR }}/build/ios/ipa/*.ipa
-          if-no-files-found: error
-
-  release:
-    name: Attach to Release v3.0.0
-    needs: [android, macos, ios]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-      - name: List artifacts
-        run: find artifacts -type f -printf '%p %s bytes\n'
-      - name: Upload assets to Release
+      - name: Attach to Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v3.0.0
-          files: |
-            artifacts/memo-android/*.apk
-            artifacts/memo-macos/*.zip
-            artifacts/memo-ios/*.ipa
+          files: ${{ env.APP_DIR }}/build/ios/ipa/*.ipa
           append_body: true
