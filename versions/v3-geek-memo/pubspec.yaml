@@ -1,0 +1,29 @@
+name: memopet_v3
+description: 极客手记 MemoPet V3 · 7 套炫酷主题与桌面哆啦风格桌宠的跨平台备忘录。
+publish_to: 'none'
+version: 3.0.0+30
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  sqflite: ^2.4.1
+  sqflite_common_ffi: ^2.3.5
+  sqlite3_flutter_libs: ^0.6.0
+  path: ^1.9.0
+  path_provider: ^2.1.4
+  uuid: ^4.4.2
+  window_manager: ^0.7.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/

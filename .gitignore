@@ -1,0 +1,33 @@
+# Flutter/Dart
+.dart_tool/
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+**/doc/api/
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+# Platform generated
+**/flutter/ephemeral/
+**/Flutter/ephemeral/
+**/.last_build_id
+**/GeneratedPluginRegistrant.*
+# Android
+**/android/app/debug
+**/android/app/profile
+**/android/app/release
+**/android/.gradle/
+**/android/local.properties
+**/android/.kotlin/
+# iOS/macOS
+**/ios/Pods/
+**/ios/.symlinks/
+**/macos/Pods/
+# Misc
+*.log
+*.swp
