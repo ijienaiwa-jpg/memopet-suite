@@ -28,9 +28,16 @@ jobs:
       - name: Flutter pub get
         working-directory: ${{ env.APP_DIR }}
         run: flutter pub get
-      - name: Build APK
+      - name: Build APK (retry on transient network/429)
         working-directory: ${{ env.APP_DIR }}
-        run: flutter build apk --release
+        run: |
+          for i in 1 2 3; do
+            echo "=== APK build attempt $i ==="
+            if flutter build apk --release; then exit 0; fi
+            echo "Attempt $i failed, retrying in 20s..."
+            sleep 20
+          done
+          exit 1
       - name: Rename APK
         run: cp ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/app-release.apk MemoPet-V3-Android-arm64.apk
       - name: Attach to Release
@@ -84,10 +91,19 @@ jobs:
         run: flutter pub get
       - name: Build iOS (no codesign)
         working-directory: ${{ env.APP_DIR }}
-        run: flutter build ipa --release --no-codesign
+        run: flutter build ios --release --no-codesign
+      - name: Pack unsigned IPA
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          APP=$(find build/ios/iphoneos -maxdepth 1 -name '*.app' -type d | head -1)
+          echo "Found app: $APP"
+          mkdir -p build/ipa/Payload
+          cp -R "$APP" build/ipa/Payload/
+          ( cd build/ipa && zip -rq MemoPet-V3-iOS-unsigned.ipa Payload )
+          ls -lh build/ipa/MemoPet-V3-iOS-unsigned.ipa
       - name: Attach to Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v3.0.0
-          files: ${{ env.APP_DIR }}/build/ios/ipa/*.ipa
+          files: ${{ env.APP_DIR }}/build/ipa/MemoPet-V3-iOS-unsigned.ipa
           append_body: true
