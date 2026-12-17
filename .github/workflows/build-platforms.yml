@@ -1,0 +1,111 @@
+name: Build Android / macOS / iOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: '3.50.2'
+  APP_DIR: versions/v3-geek-memo
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Flutter pub get
+        working-directory: ${{ env.APP_DIR }}
+        run: flutter pub get
+      - name: Build APK (arm64 + armv7)
+        working-directory: ${{ env.APP_DIR }}
+        run: flutter build apk --release
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: memo-android
+          path: ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+  macos:
+    name: macOS app
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Flutter pub get
+        working-directory: ${{ env.APP_DIR }}
+        run: flutter pub get
+      - name: Build macOS
+        working-directory: ${{ env.APP_DIR }}
+        run: flutter build macos --release
+      - name: Zip macOS app
+        working-directory: ${{ env.APP_DIR }}/build/macos/Build/Products/Release
+        run: |
+          APP=$(find . -maxdepth 1 -name '*.app' -type d | head -1)
+          echo "Found app: $APP"
+          zip -rq MemoPet-V3-macOS.zip "$APP"
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: memo-macos
+          path: ${{ env.APP_DIR }}/build/macos/Build/Products/Release/MemoPet-V3-macOS.zip
+          if-no-files-found: error
+
+  ios:
+    name: iOS ipa (unsigned)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Flutter pub get
+        working-directory: ${{ env.APP_DIR }}
+        run: flutter pub get
+      - name: Build iOS (no codesign)
+        working-directory: ${{ env.APP_DIR }}
+        run: flutter build ipa --release --no-codesign
+      - name: Upload iOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: memo-ios
+          path: ${{ env.APP_DIR }}/build/ios/ipa/*.ipa
+          if-no-files-found: error
+
+  release:
+    name: Attach to Release v3.0.0
+    needs: [android, macos, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: List artifacts
+        run: find artifacts -type f -printf '%p %s bytes\n'
+      - name: Upload assets to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v3.0.0
+          files: |
+            artifacts/memo-android/*.apk
+            artifacts/memo-macos/*.zip
+            artifacts/memo-ios/*.ipa
+          append_body: true
